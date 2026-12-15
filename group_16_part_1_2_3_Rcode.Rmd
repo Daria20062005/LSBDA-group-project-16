@@ -5,8 +5,8 @@ author: "Group 16"
 ---
 
 ```{r libraries}
-install.packages("tidyverse")
-install.packages("knitr")
+# install.packages("tidyverse")
+# install.packages("knitr")
 library(tidyverse)
 library(knitr)
 ```
@@ -371,7 +371,7 @@ write_csv(analysis,     "NHANES_lead_bp_analysis.csv")
 ### PART 2: multivariable model ###
 
 ```{r libraries_part2}
-install.packages(c("car", "knitr"))  
+# install.packages(c("car", "knitr"))  
 library(car)      
 library(knitr)    
 ```
