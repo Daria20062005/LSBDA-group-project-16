@@ -370,15 +370,15 @@ write_csv(analysis,     "NHANES_lead_bp_analysis.csv")
 
 ### PART 2: multivariable model ###
 
-```{r libraries}
-install.packages(c("car", "knitr")) 
+```{r libraries_part2}
+install.packages(c("car", "knitr"))  
 library(car)      
 library(knitr)    
 ```
 
 #Read the analysis dataset
 
-```{r read}
+```{r read_part2}
 # write_csv stores factors as text: make the factors again, with the right reference level
 make_factors <- function(df) {
   df %>% mutate(
