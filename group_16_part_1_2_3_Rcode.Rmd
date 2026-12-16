@@ -651,7 +651,7 @@ ggplot() +
   geom_ribbon(data = pred_A, aes(x = lead, ymin = lwr, ymax = upr, fill = sex), alpha = 0.3) +
   geom_line(data = pred_A, aes(x = lead, y = fit, color = sex), linewidth = 1) +
   scale_x_continuous(trans = "log2") +
-  coord_cartesian(ylim = c(90, 170)) +
+  coord_cartesian(xlim = range(lead_grid_A), ylim = c(90, 170)) +
   scale_color_manual(values = c(male = "#2E9FDF", female = "#E7298A")) +
   scale_fill_manual(values = c(male = "#2E9FDF", female = "#E7298A")) +
   theme_classic() +
