@@ -329,7 +329,21 @@ tibble(variable  = model_vars,
   arrange(desc(n_missing)) %>%
   kable()
 ```
+# Are the included participants different from the excluded ones?
 
+```{r included_vs_excluded}
+nhanes_clean %>%
+  mutate(group = if_else(SEQN %in% analysis$SEQN, "included", "excluded")) %>%
+  group_by(group) %>%
+  summarise(n            = n(),
+            mean_age     = round(mean(age), 1),
+            pct_female   = round(mean(sex == "female") * 100, 1),
+            median_lead  = round(median(lead, na.rm = TRUE), 2),
+            mean_sbp     = round(mean(sbp, na.rm = TRUE), 1)) %>%
+  kable()
+```
+
+The excluded participants are similar in age and sex, but have a slightly higher median blood lead (0.79 vs 0.74 µg/dL) and mean SBP (124.5 vs 122.4 mmHg). Complete-case analysis may therefore slightly under-represent people with higher lead and blood pressure.
 # Overview of all changes per feature
 
 ```{r overview_table, echo = FALSE}
@@ -404,21 +418,6 @@ selection <- read_csv("NHANES_lead_bp_selection.csv") %>% make_factors()
 nrow(analysis)   
 ```
 
-## Are the included participants different from the excluded ones?
-
-```{r included_vs_excluded}
-selection %>%
-  mutate(group = if_else(SEQN %in% analysis$SEQN, "included", "excluded")) %>%
-  group_by(group) %>%
-  summarise(n            = n(),
-            mean_age     = round(mean(age), 1),
-            pct_female   = round(mean(sex == "female") * 100, 1),
-            median_lead  = round(median(lead, na.rm = TRUE), 2),
-            mean_sbp     = round(mean(sbp, na.rm = TRUE), 1)) %>%
-  kable()
-```
-
-The excluded participants are similar in age and sex, but have a slightly higher median blood lead (0.79 vs 0.74 µg/dL) and mean SBP (124.5 vs 122.4 mmHg). Complete-case analysis may therefore slightly under-represent people with higher lead and blood pressure.
 
 # Describe the data (Table 1)
 
