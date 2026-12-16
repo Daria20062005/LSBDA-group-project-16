@@ -516,7 +516,7 @@ cbind(estimate = coef(model_A), confint(model_A)) %>% round(3) %>% kable()
 Anova(model_A, type = "II")
 ```
 
-```{r coefficient_plot, fig.height = 5.5}
+```{r coefficient_plot, fig.height = 5.5, fig.width = 9}
 coef_df <- as.data.frame(summary(model_A)$coefficients) %>%
   rownames_to_column(var = "term") %>%
   bind_cols(as.data.frame(confint(model_A))) %>%
