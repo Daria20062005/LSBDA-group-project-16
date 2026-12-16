@@ -418,7 +418,7 @@ selection %>%
   kable()
 ```
 
-The excluded group is clearly different (for example older, or a higher blood lead).
+The excluded participants are similar in age and sex, but have a slightly higher median blood lead (0.79 vs 0.74 µg/dL) and mean SBP (124.5 vs 122.4 mmHg). Complete-case analysis may therefore slightly under-represent people with higher lead and blood pressure.
 
 # Describe the data (Table 1)
 
