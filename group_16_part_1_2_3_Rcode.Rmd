@@ -40,15 +40,15 @@ stopifnot("RIDAGEYR" %in% names(nhanes_raw))
 | 5 | `BMXBMI` | body mass index (kg/m²) | confounder |
 | 6 | `BMXHT` | standing height (cm) | descriptive |
 | 7 | `LBXCOT` | serum cotinine (ng/mL) = smoking | confounder |
-| 8 | `DMDMARTZ` | marital status | socio-economic status |
-| 9 | `DMDEDUC2` | education level | socio-economic status |
-| 10 | `INDFMPIR` | income-to-poverty ratio | socio-economic status |
+| 8 | `DMDMARTZ` | marital status | confounder (socio-economic status) |
+| 9 | `DMDEDUC2` | education level | confounder (socio-economic status) |
+| 10 | `INDFMPIR` | income-to-poverty ratio | confounder (socio-economic status) |
 | 11 | `ALQ111` + `ALQ121` | alcohol use | confounder |
 | 12 | `LBXTC` | total cholesterol (mg/dL) | confounder |
 | 13 | `LBXGH` | HbA1c (%) = diabetes | confounder |
 | 14 | `LBXSCR` | serum creatinine (mg/dL) = kidney function | confounder |
 | 15 | `LBXHSCRP` | high-sensitivity C-reactive protein (mg/L) = inflammation | confounder |
-| 16 | `DMDHHSIZ` | household size | socio-economic status |
+| 16 | `DMDHHSIZ` | household size | confounder (socio-economic status) |
 | 17 | `RIDRETH3` | race / Hispanic origin | confounder |
 | 18 | `DMDBORN4` | country of birth (USA vs. other) | confounder |
 | 19 | `LBXBCD` | blood cadmium (µg/L) | confounder (co-exposure: second heavy metal, also from tobacco smoke) |
