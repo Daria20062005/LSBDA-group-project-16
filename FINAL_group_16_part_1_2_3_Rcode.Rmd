@@ -835,6 +835,7 @@ print(head(resultaten, 10), digits = 3)
 
 ```{r}
 # Volcano plot
+library(ggrepel)
 grens <- max(resultaten$p_waarde[resultaten$significant])
 
 ggplot(resultaten,
@@ -848,10 +849,12 @@ ggplot(resultaten,
   geom_vline(xintercept = 0,
              colour = "grey60") +
 
-  geom_text(data = head(resultaten, 6),
-            aes(label = feature),
-            colour = "black", size = 3, vjust = -0.8) +
+  geom_text_repel(data = head(resultaten, 6),
+                  aes(label = feature),
+                  colour = "black", size = 3,
+                  min.segment.length = 0, box.padding = 0.5) +
 
+  scale_x_continuous(expand = expansion(mult = 0.15)) +
   scale_colour_manual(values = c("TRUE" = "firebrick", "FALSE" = "grey60"),
                       labels = c("TRUE" = "FDR < 0.05", "FALSE" = "not significant")) +
 
