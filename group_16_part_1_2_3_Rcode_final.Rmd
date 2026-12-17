@@ -722,197 +722,150 @@ table_lead <- bind_rows(
 kable(table_lead)
 ```
 
-### PART 3: multiple tesing ###
+### PART 3: multiple testing ###
+
+Research question: which laboratory measurements are associated with blood lead,
+after adjustment for age and sex?
+Contrast of interest: the coefficient of log2_lead (change in a laboratory value,
+in SD, per doubling of blood lead). Model per feature: lab ~ log2_lead + age + sex
+
 ```{r}
 library(dplyr)
-library(broom)
 library(ggplot2)
 ```
 
 ```{r}
-# Convert text columns to a factor
-analysis <- analysis |> mutate(across(where(is.character), factor))
+# Same participants as in part 2
+deelnemers <- analysis$SEQN
 
-uitkomst      <- "sbp"
-blootstelling <- "log2_lead"   # effect = verschil in sbp per verdubbeling van lood
+# All laboratory variables (NHANES prefixes LBX, LBD, URX)
+lab_variabelen <- names(nhanes_raw)[grepl("^(LBX|LBD|URX)", names(nhanes_raw))]
 
-covariaten <- c("age", "sex", "bmi", "height", "smoker", "log10_cotinine",
-                "marital_status", "education", "pir", "household_size",
-                "ethnicity", "born_usa", "alcohol_cat", "cholesterol", "hdl",
-                "hba1c", "diabetes", "log2_creatinine", "log2_crp")
+# Remove duplicates in SI units
+lab_variabelen <- lab_variabelen[!grepl("SI$", lab_variabelen)]
+
+# Remove the exposure and the lab variables we already used in part 1 and 2
+al_gebruikt <- c("LBXBPB", "LBXBCD", "LBXCOT", "LBXGH", "LBXSCR",
+                 "LBXHSCRP", "LBXTC", "LBDHDD")
+lab_variabelen <- setdiff(lab_variabelen, al_gebruikt)
+
+# Keep only numeric variables
+lab_data <- nhanes_raw[nhanes_raw$SEQN %in% deelnemers, c("SEQN", lab_variabelen)]
+numeriek <- sapply(lab_data[, lab_variabelen], is.numeric)
+lab_variabelen <- lab_variabelen[numeriek]
+
+# Add exposure and adjustment variables from part 2
+lab_data <- lab_data %>%
+  inner_join(analysis %>% select(SEQN, log2_lead, age, sex), by = "SEQN")
+
+length(lab_variabelen)   # number of candidate features
 ```
 
 ```{r}
-# The same people in all models
-gebruikt <- c(uitkomst, blootstelling, covariaten)
-cc <- analysis[complete.cases(analysis[, gebruikt]), ]
-nrow(cc) #check 
-```
-
-```{r}
-model_crude <- lm(sbp ~ log2_lead, data = cc)
-
-summary(model_crude)
-confint(model_crude)
-```
-
-```{r}
-# 1. Crude model
-model_crude <- lm(sbp ~ log2_lead, data = cc)
-
-effect_crude <- coef(model_crude)["log2_lead"]
-
-# 2. Investigate potential confounders
-confounding <- bind_rows(lapply(covariaten, function(v) {
-  
-  # Model: SBP ~ lead + possible confounder
-  m <- lm(as.formula(
-    paste("sbp ~ log2_lead +", v)
-  ), data = cc)
-  
-  # Model: lead ~ possible confounder
-  m_exposure <- lm(as.formula(
-    paste("log2_lead ~", v)
-  ), data = cc)
-  
-  # P-value of the covariate for blood pressure
-  p_outcome <- drop1(m, test = "F")[v, "Pr(>F)"]
-  
-  # P-value of the covariate for lead concentration
-  p_exposure <- drop1(m_exposure, test = "F")[v, "Pr(>F)"]
-  
-  # Corrected lead effect
-  effect_adjusted <- coef(m)["log2_lead"]
-  
-  # Confidence Interval
-  ci <- confint(m)["log2_lead", ]
-  
-  # Percentage change
-  verandering <- 100 *
-    (effect_adjusted - effect_crude) / effect_crude
-  
+# Filter uninformative features
+# (criterion does NOT use blood lead: < 20% missing and > 10 different values)
+filter_tabel <- bind_rows(lapply(lab_variabelen, function(v) {
   data.frame(
-    covariaat = v,
-    p_bloeddruk = p_outcome,
-    p_lood = p_exposure,
-    effect_crude = effect_crude,
-    effect_gecorrigeerd = effect_adjusted,
-    ci_laag = ci[1],
-    ci_hoog = ci[2],
-    procent_verandering = verandering,
-    confounder = abs(verandering) >= 10
+    feature = v,
+    procent_missing = mean(is.na(lab_data[[v]])) * 100,
+    aantal_waarden = length(unique(na.omit(lab_data[[v]])))
   )
-  
 }))
 
-print(confounding, digits = 3)
-```
+features <- filter_tabel$feature[
+  filter_tabel$procent_missing < 20 & filter_tabel$aantal_waarden > 10
+]
 
-# Holm correction 
-```{r}
-confounding$p_bloeddruk_holm <- p.adjust(
-  confounding$p_bloeddruk,
-  method = "holm"
-)
-
-confounding$p_lood_holm <- p.adjust(
-  confounding$p_lood,
-  method = "holm"
-)
-
-# Significant after Holm correction
-confounding$significant_bloeddruk <-
-  confounding$p_bloeddruk_holm < 0.05
-
-confounding$significant_lood <-
-  confounding$p_lood_holm < 0.05
-
-print(confounding, digits = 3)
+length(features)   # number of features tested
 ```
 
 ```{r}
-# Model 1: uncorrected
-m1 <- lm(sbp ~ log2_lead, data = cc)
+# Skewness function (to decide on log2 transformation)
+scheefheid <- function(x) {
+  x <- na.omit(x)
+  mean((x - mean(x))^3) / sd(x)^3
+}
 
-# Model 2: adjusted for confounders
-m2 <- lm(sbp ~ log2_lead + age, data = cc)
+# One linear model per feature
+resultaten <- bind_rows(lapply(features, function(f) {
 
-# Model 3: More Comprehensive Corrected Model
-m3 <- lm(sbp ~ log2_lead + age + sex + bmi +
-           log10_cotinine, data = cc)
-```
+  y <- lab_data[[f]]
 
-```{r}
-modellen <- list(
-  "Crude" = m1,
-  "corrected for age" = m2,
-  "Multivariant model" = m3
-)
+  # log2 transformation of right-skewed, positive features
+  if (all(y > 0, na.rm = TRUE) && scheefheid(y) > 1) {
+    y <- log2(y)
+  }
 
-vergelijking <- bind_rows(lapply(names(modellen), function(n) {
-  
-  m <- modellen[[n]]
-  ci <- confint(m)["log2_lead", ]
-  
+  # Standardise, so effects are in SD
+  df <- data.frame(
+    y = as.numeric(scale(y)),
+    log2_lead = lab_data$log2_lead,
+    age = lab_data$age,
+    sex = lab_data$sex
+  )
+
+  m <- lm(y ~ log2_lead + age + sex, data = df)
+
   data.frame(
-    model = n,
+    feature = f,
     effect = coef(m)["log2_lead"],
-    ci_laag = ci[1],
-    ci_hoog = ci[2],
-    p_waarde = summary(m)$coefficients[
-      "log2_lead", "Pr(>|t|)"
-    ],
+    p_waarde = summary(m)$coefficients["log2_lead", "Pr(>|t|)"],
     n = nobs(m)
   )
 }))
+```
 
-print(vergelijking, digits = 3)
+# Multiple testing correction
+```{r}
+# Benjamini-Hochberg (FDR 5%)
+resultaten$p_bh <- p.adjust(resultaten$p_waarde, method = "BH")
 
-summary(m3)
+# Holm (stricter, as extra check)
+resultaten$p_holm <- p.adjust(resultaten$p_waarde, method = "holm")
+
+resultaten$significant <- resultaten$p_bh < 0.05
+
+resultaten <- resultaten[order(resultaten$p_waarde), ]
+rownames(resultaten) <- NULL
+
+sum(resultaten$p_bh < 0.05)     # significant after BH
+sum(resultaten$p_holm < 0.05)   # significant after Holm
+
+print(head(resultaten, 10), digits = 3)
 ```
 
 ```{r}
-ggplot(vergelijking,
-       aes(x = effect, y = model)) +
-  
-  geom_point(size = 3) +
-  
-  geom_errorbarh(
-    aes(xmin = ci_laag, xmax = ci_hoog),
-    height = 0.2
-  ) +
-  
-  geom_vline(xintercept = 0,
+# Volcano plot
+grens <- max(resultaten$p_waarde[resultaten$significant])
+
+ggplot(resultaten,
+       aes(x = effect, y = -log10(p_waarde), colour = significant)) +
+
+  geom_point(alpha = 0.8) +
+
+  geom_hline(yintercept = -log10(grens),
              linetype = "dashed") +
-  
+
+  geom_vline(xintercept = 0,
+             colour = "grey60") +
+
+  geom_text(data = head(resultaten, 6),
+            aes(label = feature),
+            colour = "black", size = 3, vjust = -0.8) +
+
+  scale_colour_manual(values = c("TRUE" = "firebrick", "FALSE" = "grey60"),
+                      labels = c("TRUE" = "FDR < 0.05", "FALSE" = "not significant")) +
+
   labs(
-    title = "Crude and associated effect of lead",
-    x = "Effect on systolic blood pressure (95% BI)",
-    y = "Regressionmodel"
+    title = "Laboratory features associated with blood lead",
+    x = "Change in laboratory value (SD) per doubling of blood lead",
+    y = "-log10(p)",
+    colour = NULL
   ) +
-  
+
   theme_minimal()
 ```
 
-```{r}
-ggplot(confounding,
-       aes(x = reorder(covariaat, procent_verandering),
-           y = procent_verandering)) +
-  
-  geom_col() +
-  
-  geom_hline(yintercept = 10,
-             linetype = "dashed") +
-  
-  geom_hline(yintercept = -10,
-             linetype = "dashed") +
-  
-  coord_flip() +
-  
-  labs(
-    title = "Change in the leadeffect after correction",
-    x = "Possible confounder",
-    y = "Change in the effect (%)"
   ) +
   
   theme_minimal()
