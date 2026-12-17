@@ -850,7 +850,7 @@ ggplot(resultaten,
   geom_vline(xintercept = 0,
              colour = "grey60") +
 
-  geom_text_repel(data = head(resultaten, 6),
+  geom_text_repel(data = resultaten[resultaten$feature %in% c("LBXHCOT", "LBXBGM", "LBXTHG", "LBDRFO", "LBXP1G", "LBDFOT"), ],
                   aes(label = feature),
                   colour = "black", size = 3,
                   min.segment.length = 0, box.padding = 0.5) +
