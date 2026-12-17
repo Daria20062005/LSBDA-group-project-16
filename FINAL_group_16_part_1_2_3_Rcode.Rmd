@@ -5,8 +5,8 @@ author: "Group 16"
 ---
 
 ```{r libraries}
-install.packages("tidyverse")
-install.packages("knitr")
+# install.packages("tidyverse")
+# install.packages("knitr")
 library(tidyverse)
 library(knitr)
 ```
@@ -122,7 +122,7 @@ check %>%
 ```
 
 # visualisation for report 
-```{r transform_check, fig.height = 3, fig.width = 8}
+```{r transform_check_lead, fig.height = 3, fig.width = 8}
 check %>%
   transmute(lead, log2_lead = log2(lead)) %>%
   pivot_longer(everything()) %>%
@@ -398,7 +398,7 @@ write_csv(analysis,     "NHANES_lead_bp_analysis.csv")
 ### PART 2: multivariable model ###
 
 ```{r libraries_part2}
-install.packages(c("car", "knitr"))  
+# install.packages(c("car", "knitr"))  
 library(car)      
 library(knitr)    
 ```
