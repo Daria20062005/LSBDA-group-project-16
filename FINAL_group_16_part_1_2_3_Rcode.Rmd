@@ -835,6 +835,7 @@ print(head(resultaten, 10), digits = 3)
 
 ```{r}
 # Volcano plot
+# install.packages("ggrepel")
 library(ggrepel)
 grens <- max(resultaten$p_waarde[resultaten$significant])
 
